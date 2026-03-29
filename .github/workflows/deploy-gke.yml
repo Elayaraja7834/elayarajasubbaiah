@@ -1,0 +1,81 @@
+# Build, push to Artifact Registry, deploy to GKE (not Cloud Run — use gcloud run deploy for that).
+# One-time GCP: enable APIs; create Artifact Registry docker repo "gke-apps" in GKE_REGION;
+#   gcloud artifacts repositories create gke-apps --repository-format=docker --location=REGION
+# Local builds need a JDK (e.g. apt install openjdk-17-jdk); JRE-only hosts cannot compile.
+# Required GitHub secrets (repository Settings → Secrets and variables → Actions):
+#   GCP_SA_KEY          — JSON key for a service account with:
+#                         Artifact Registry Writer, Kubernetes Engine Developer (or Container Developer)
+#   GCP_PROJECT_ID      — e.g. my-project-123
+#   GKE_CLUSTER           — cluster name
+#   GKE_REGION            — region where the cluster lives (e.g. us-central1)
+# Optional:
+#   ARTIFACT_REGISTRY_REPO — defaults to gke-apps
+#   IMAGE_NAME             — defaults to java-gke-demo
+
+name: Build and deploy to GKE
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+env:
+  ARTIFACT_REGISTRY_REPO: gke-apps
+  IMAGE_NAME: java-gke-demo
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn -B package -DskipTests=false
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GKE_REGION}-docker.pkg.dev" --quiet
+        env:
+          GKE_REGION: ${{ secrets.GKE_REGION }}
+
+      - name: Build and push container image
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GKE_REGION: ${{ secrets.GKE_REGION }}
+        run: |
+          IMAGE="${GKE_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${IMAGE_NAME}:${GITHUB_SHA}"
+          docker build -t "${IMAGE}" .
+          docker push "${IMAGE}"
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ secrets.GKE_CLUSTER }}
+          location: ${{ secrets.GKE_REGION }}
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Deploy to GKE
+        run: |
+          sed "s|IMAGE_REF_PLACEHOLDER|${IMAGE}|g" k8s/deployment.yaml | kubectl apply -f -
+          kubectl apply -f k8s/service.yaml
+          kubectl rollout status deployment/java-gke-demo --timeout=300s
