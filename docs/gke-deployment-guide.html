@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>java-gke-demo — deployment &amp; operations guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a222d;
+      --border: #2d3a4d;
+      --text: #e8edf4;
+      --muted: #8b9cb3;
+      --accent: #3d9aed;
+      --accent-dim: #2563a8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 1rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+    nav.toc strong { display: block; margin-bottom: 0.75rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    nav.toc ul { margin: 0; padding-left: 1.2rem; }
+    nav.toc li { margin: 0.35rem 0; }
+    h2 {
+      font-size: 1.35rem;
+      margin: 2.25rem 0 1rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      letter-spacing: -0.02em;
+    }
+    h2:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+    h3 { font-size: 1.05rem; margin: 1.5rem 0 0.65rem; color: #c5d0e0; }
+    p { margin: 0.75rem 0; }
+    .note {
+      border-left: 3px solid var(--accent);
+      background: rgba(61, 154, 237, 0.08);
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.92rem;
+    }
+    .note.warn { border-color: var(--warn); background: rgba(251, 191, 36, 0.06); }
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.88em; }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); color: #b8c5d6; font-weight: 600; }
+    .links-grid {
+      display: grid;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .links-grid a {
+      display: block;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .links-grid a:hover { border-color: var(--accent-dim); text-decoration: none; }
+    ul.steps { margin: 0.5rem 0; padding-left: 1.2rem; }
+    ul.steps li { margin: 0.4rem 0; }
+    .kbd { background: var(--surface); padding: 0.1em 0.45em; border-radius: 4px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>java-gke-demo — documentation</h1>
+      <p>Spring Boot service on GKE: manifests, CI/CD, scaling, and using Google Cloud on a new / trial account.</p>
+    </header>
+
+    <nav class="toc" aria-label="Table of contents">
+      <strong>On this page</strong>
+      <ul>
+        <li><a href="#links">Official links &amp; resources</a></li>
+        <li><a href="#free-gcp">Free GCP account &amp; GKE</a></li>
+        <li><a href="#deploy-steps">Deployment steps</a></li>
+        <li><a href="#k8s-folder"><code>k8s/</code> folder — each file &amp; option</a></li>
+        <li><a href="#workflow"><code>.github/workflows/</code> — each option</a></li>
+        <li><a href="#dockerfile"><code>Dockerfile</code> (reference)</a></li>
+        <li><a href="#scaling">Scaling &amp; start / stop</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="links">Official links &amp; resources</h2>
+    <div class="links-grid">
+      <a href="https://cloud.google.com/kubernetes-engine" target="_blank" rel="noopener">Google Kubernetes Engine (GKE) — product home</a>
+      <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/creating-an-autopilot-cluster" target="_blank" rel="noopener">Create an Autopilot cluster (console &amp; gcloud)</a>
+      <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/creating-a-zonal-cluster" target="_blank" rel="noopener">Create a Standard (zonal) cluster</a>
+      <a href="https://cloud.google.com/artifact-registry/docs" target="_blank" rel="noopener">Artifact Registry — Docker repositories</a>
+      <a href="https://cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener">Google Cloud Free Program &amp; trial</a>
+      <a href="https://kubernetes.io/docs/reference/kubectl/" target="_blank" rel="noopener">kubectl reference</a>
+      <a href="https://docs.github.com/en/actions" target="_blank" rel="noopener">GitHub Actions documentation</a>
+    </div>
+
+    <h2 id="free-gcp">Where &amp; how to get GKE on a free / new Google Cloud account</h2>
+    <p>
+      Google Cloud does not offer “GKE forever at zero cost” for real workloads, but new users can run GKE during a trial and benefit from ongoing free-tier allowances. Use the official pages above for current numbers.
+    </p>
+    <h3>1. Create a Google Cloud account</h3>
+    <ul class="steps">
+      <li>Open <a href="https://cloud.google.com/free" target="_blank" rel="noopener">cloud.google.com/free</a> and sign up.</li>
+      <li>New customers are typically eligible for a <strong>90-day trial with US$300 in credits</strong> (verify on the signup page — terms change).</li>
+      <li>You need a payment method for verification; you are not charged during the trial for eligible usage within credit limits.</li>
+    </ul>
+    <h3>2. Create a project</h3>
+    <ul class="steps">
+      <li>In the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>, create a project (or pick an existing one).</li>
+      <li>Note the <strong>Project ID</strong> — you will use it as <code>GCP_PROJECT_ID</code> in GitHub secrets.</li>
+    </ul>
+    <h3>3. Enable billing</h3>
+    <p>
+      GKE requires a billing-enabled project (trial credits count as billing for this purpose). Link a billing account in <span class="mono">Billing</span> in the console.
+    </p>
+    <h3>4. Enable APIs</h3>
+    <p>
+      Enable at least: <strong>Kubernetes Engine API</strong>, <strong>Artifact Registry API</strong>, and <strong>Cloud Resource Manager API</strong> (often needed for IAM). You can enable them from the console when prompted, or via <span class="mono">gcloud services enable</span>.
+    </p>
+    <h3>5. Create a GKE cluster (where)</h3>
+    <ul class="steps">
+      <li><strong>Console:</strong> Navigation menu → <strong>Kubernetes Engine</strong> → <strong>Clusters</strong> → <strong>Create</strong>. Choose <strong>Autopilot</strong> (simpler, Google manages nodes) or <strong>Standard</strong> (you manage node pools).</li>
+      <li>Pick a <strong>region</strong> (e.g. <code>us-central1</code>) — this must match <code>GKE_REGION</code> in GitHub secrets for this repo’s workflow.</li>
+      <li>After creation, note the <strong>cluster name</strong> → <code>GKE_CLUSTER</code>.</li>
+    </ul>
+    <div class="note warn">
+      <strong>Cost awareness:</strong> Even with trial credits, running clusters 24/7 consumes credits. Autopilot and Standard have different pricing; see
+      <a href="https://cloud.google.com/kubernetes-engine/pricing" target="_blank" rel="noopener">GKE pricing</a>.
+      The Google Cloud Free Program page lists which products have always-free or monthly credit allowances — verify current GKE benefits there.
+    </div>
+    <h3>6. Install <code>gcloud</code> and <code>kubectl</code> locally (optional)</h3>
+    <p>
+      For manual deploys and debugging: install the <a href="https://cloud.google.com/sdk/docs/install" target="_blank" rel="noopener">Google Cloud SDK</a>, then run
+      <code>gcloud container clusters get-credentials CLUSTER_NAME --region REGION --project PROJECT_ID</code>
+      to merge kubeconfig for <code>kubectl</code>.
+    </p>
+
+    <h2 id="deploy-steps">Deployment steps (this repository)</h2>
+    <ol class="steps">
+      <li><strong>Artifact Registry:</strong> Create a Docker repository named <code>gke-apps</code> in the same region as the cluster (or change <code>ARTIFACT_REGISTRY_REPO</code> in the workflow to match your repo name).
+        <pre><code>gcloud artifacts repositories create gke-apps \
+  --repository-format=docker \
+  --location=YOUR_REGION \
+  --description="Images for GKE"</code></pre>
+      </li>
+      <li><strong>Service account for CI:</strong> Create a service account with permission to push images to Artifact Registry and deploy to GKE (e.g. roles such as Artifact Registry Writer and Kubernetes Engine Developer — follow least privilege for your org). Create a JSON key and download it.</li>
+      <li><strong>GitHub secrets:</strong> In the repo → <span class="mono">Settings → Secrets and variables → Actions</span>, add:
+        <table>
+          <thead><tr><th>Secret</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>GCP_SA_KEY</code></td><td>Full JSON key of the service account.</td></tr>
+            <tr><td><code>GCP_PROJECT_ID</code></td><td>Google Cloud project ID.</td></tr>
+            <tr><td><code>GKE_CLUSTER</code></td><td>Cluster name as shown in GKE console.</td></tr>
+            <tr><td><code>GKE_REGION</code></td><td>Region where the cluster runs (e.g. <code>us-central1</code>).</td></tr>
+          </tbody>
+        </table>
+      </li>
+      <li><strong>Push code:</strong> Push to <code>main</code> or <code>master</code>, or open <span class="mono">Actions</span> → workflow “Build and deploy to GKE” → <span class="mono">Run workflow</span> (see <code>workflow_dispatch</code> below).</li>
+      <li><strong>Verify:</strong> In Actions, confirm the job succeeded. Then:
+        <pre><code>kubectl get pods -l app=java-gke-demo
+kubectl get svc java-gke-demo</code></pre>
+        For <code>LoadBalancer</code>, wait until <code>EXTERNAL-IP</code> is assigned, then open <code>http://EXTERNAL-IP/</code> in a browser.
+      </li>
+    </ol>
+
+    <h2 id="k8s-folder"><code>k8s/</code> folder — each file &amp; option</h2>
+
+    <h3><code>k8s/deployment.yaml</code></h3>
+    <p>Defines a <strong>Deployment</strong>: which container image to run, how many copies, health checks, and CPU/memory.</p>
+    <table>
+      <thead><tr><th>Field / section</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>apiVersion: apps/v1</code></td><td>Kubernetes API version for Deployments.</td></tr>
+        <tr><td><code>kind: Deployment</code></td><td>Workload type: keeps desired number of Pods running and rolls out updates.</td></tr>
+        <tr><td><code>metadata.name: java-gke-demo</code></td><td>Name of the Deployment object (used in <code>kubectl</code> and rollout commands).</td></tr>
+        <tr><td><code>metadata.labels</code></td><td>Labels for organizing resources; <code>app: java-gke-demo</code> identifies this app.</td></tr>
+        <tr><td><code>spec.replicas: 2</code></td><td>Runs <strong>two</strong> Pod copies for availability. Change this number or use <code>kubectl scale</code> (see <a href="#scaling">Scaling</a>).</td></tr>
+        <tr><td><code>spec.selector.matchLabels</code></td><td>Must match Pod template labels — tells the Deployment which Pods it owns.</td></tr>
+        <tr><td><code>spec.template.metadata.labels</code></td><td>Labels applied to each Pod; must match <code>selector</code>.</td></tr>
+        <tr><td><code>spec.template.spec.containers[].name</code></td><td>Logical name of the container in the Pod (<code>app</code>).</td></tr>
+        <tr><td><code>image: IMAGE_REF_PLACEHOLDER</code></td><td>Replaced at deploy time by CI with the real Artifact Registry image digest/tag. Not valid until substituted.</td></tr>
+        <tr><td><code>containerPort: 8080</code></td><td>Port the Spring Boot process listens on inside the container.</td></tr>
+        <tr><td><code>resources.requests</code></td><td>Minimum CPU/memory Kubernetes schedules for the container (<code>100m</code> CPU = 0.1 vCPU, <code>256Mi</code> RAM).</td></tr>
+        <tr><td><code>resources.limits</code></td><td>Maximum CPU/memory; container may be throttled or OOM-killed if exceeded.</td></tr>
+        <tr><td><code>livenessProbe</code></td><td>If this fails repeatedly, kubelet <strong>restarts</strong> the container. HTTP GET to Spring Actuator liveness path on port 8080.</td></tr>
+        <tr><td><code>livenessProbe.initialDelaySeconds: 30</code></td><td>Wait 30s after container start before first liveness check (gives the JVM time to start).</td></tr>
+        <tr><td><code>livenessProbe.periodSeconds: 10</code></td><td>Run liveness check every 10 seconds.</td></tr>
+        <tr><td><code>readinessProbe</code></td><td>If this fails, the Pod is removed from Service endpoints (no traffic) but not necessarily restarted.</td></tr>
+        <tr><td><code>readinessProbe.initialDelaySeconds: 10</code></td><td>Delay before first readiness check.</td></tr>
+        <tr><td><code>readinessProbe.periodSeconds: 5</code></td><td>How often readiness is checked.</td></tr>
+      </tbody>
+    </table>
+
+    <h3><code>k8s/service.yaml</code></h3>
+    <p>Defines a <strong>Service</strong>: stable networking to Pods, and in this repo <strong>external access</strong> via a cloud load balancer.</p>
+    <table>
+      <thead><tr><th>Field / section</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>apiVersion: v1</code></td><td>Core API for Service objects.</td></tr>
+        <tr><td><code>kind: Service</code></td><td>Exposes Pods matching a selector on a virtual IP and ports.</td></tr>
+        <tr><td><code>metadata.name: java-gke-demo</code></td><td>Service name used in DNS inside the cluster (e.g. <code>java-gke-demo.default.svc.cluster.local</code>).</td></tr>
+        <tr><td><code>spec.type: LoadBalancer</code></td><td>On GKE, provisions a Google Cloud <strong>Network Load Balancer</strong> and assigns an <strong>external IP</strong> so browsers on the internet can reach the app (HTTP on port 80).</td></tr>
+        <tr><td><code>spec.selector.app: java-gke-demo</code></td><td>Send traffic only to Pods with label <code>app: java-gke-demo</code> (must match Deployment labels).</td></tr>
+        <tr><td><code>ports[].name: http</code></td><td>Name for this port (useful for logging and some tools).</td></tr>
+        <tr><td><code>ports[].port: 80</code></td><td>Port exposed on the load balancer (what users connect to: <code>http://EXTERNAL_IP/</code>).</td></tr>
+        <tr><td><code>ports[].targetPort: 8080</code></td><td>Forwards to container port 8080 (Spring Boot).</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>Alternatives you might use later:</strong> <code>ClusterIP</code> (internal only), <code>NodePort</code> (expose on each node’s IP), or an <strong>Ingress</strong> with a managed certificate for HTTPS and host-based routing — not included in this minimal repo.
+    </div>
+
+    <h2 id="workflow"><code>.github/workflows/deploy-gke.yml</code> — each option</h2>
+    <table>
+      <thead><tr><th>Line / block</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Top comments</td><td>Human-readable notes: not Cloud Run; one-time Artifact Registry repo; JDK needed locally; lists required GitHub secrets.</td></tr>
+        <tr><td><code>name: Build and deploy to GKE</code></td><td>Display name in the GitHub Actions UI.</td></tr>
+        <tr><td><code>on.push.branches: [main, master]</code></td><td>Runs automatically when you push to <code>main</code> or <code>master</code>.</td></tr>
+        <tr><td><code>on.workflow_dispatch</code></td><td>Allows manual runs from the Actions tab (“Run workflow”) without a push.</td></tr>
+        <tr><td><code>env.ARTIFACT_REGISTRY_REPO: gke-apps</code></td><td>Artifact Registry repository name in the image path. Change if your repo has a different name.</td></tr>
+        <tr><td><code>env.IMAGE_NAME: java-gke-demo</code></td><td>Image name segment in Artifact Registry. Should match your project naming.</td></tr>
+        <tr><td><code>jobs.build-and-deploy.runs-on: ubuntu-latest</code></td><td>GitHub-hosted Ubuntu runner.</td></tr>
+        <tr><td><code>permissions.contents: read</code></td><td>Workflow may read repository contents (checkout).</td></tr>
+        <tr><td><code>permissions.id-token: write</code></td><td>Allows OIDC token minting if you later switch from JSON keys to Workload Identity Federation (optional today).</td></tr>
+        <tr><td><code>actions/checkout@v4</code></td><td>Clones the repo at the commit that triggered the workflow.</td></tr>
+        <tr><td><code>actions/setup-java@v4</code> with <code>java-version: "17"</code>, <code>distribution: "temurin"</code>, <code>cache: maven</code></td><td>Installs Eclipse Temurin JDK 17 and caches Maven dependencies to speed builds.</td></tr>
+        <tr><td><code>mvn -B package -DskipTests=false</code></td><td>Batch mode Maven build; runs tests; produces <code>target/*.jar</code>.</td></tr>
+        <tr><td><code>google-github-actions/auth@v2</code> + <code>credentials_json: secrets.GCP_SA_KEY</code></td><td>Authenticates to GCP using the service account JSON from secrets.</td></tr>
+        <tr><td><code>google-github-actions/setup-gcloud@v2</code></td><td>Installs <code>gcloud</code> CLI on the runner.</td></tr>
+        <tr><td><code>gcloud auth configure-docker ...pkg.dev</code></td><td>Configures Docker to push to Artifact Registry in <code>GKE_REGION</code>.</td></tr>
+        <tr><td>Image URL pattern</td><td><code>REGION-docker.pkg.dev/PROJECT/REPO/IMAGE:GITHUB_SHA</code> — tags each deploy with the Git commit SHA for traceability.</td></tr>
+        <tr><td><code>google-github-actions/get-gke-credentials@v2</code></td><td>Fetches cluster credentials into kubeconfig so <code>kubectl</code> talks to your GKE cluster.</td></tr>
+        <tr><td><code>cluster_name, location, project_id</code></td><td>Identify the cluster: name, region (same as <code>GKE_REGION</code>), and project.</td></tr>
+        <tr><td><code>sed ... deployment.yaml | kubectl apply</code></td><td>Replaces the image placeholder and applies the Deployment manifest.</td></tr>
+        <tr><td><code>kubectl apply -f k8s/service.yaml</code></td><td>Creates/updates the LoadBalancer Service.</td></tr>
+        <tr><td><code>kubectl rollout status deployment/java-gke-demo --timeout=300s</code></td><td>Waits up to 5 minutes for the new Pods to become ready; fails the job if rollout stalls.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="dockerfile"><code>Dockerfile</code> (reference)</h2>
+    <table>
+      <thead><tr><th>Instruction</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>FROM eclipse-temurin:17-jre-alpine</code></td><td>Base image: Java 17 JRE on Alpine Linux (small runtime).</td></tr>
+        <tr><td><code>WORKDIR /app</code></td><td>Working directory inside the container.</td></tr>
+        <tr><td><code>adduser</code> / <code>USER app</code></td><td>Runs the process as non-root user <code>app</code> (good practice).</td></tr>
+        <tr><td><code>COPY target/*.jar</code></td><td>Expects a built fat JAR from Maven in <code>target/</code> (CI builds before <code>docker build</code>).</td></tr>
+        <tr><td><code>EXPOSE 8080</code></td><td>Documents the port (informational; actual binding is in the app).</td></tr>
+        <tr><td><code>ENTRYPOINT java -jar ...</code></td><td>Starts the Spring Boot executable JAR.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="scaling">Scaling &amp; start / stop</h2>
+    <h3>Scaling (more or fewer Pods)</h3>
+    <p><strong>Imperative (quick):</strong> scale the Deployment without editing YAML in git:</p>
+    <pre><code># Example: run 5 copies
+kubectl scale deployment/java-gke-demo --replicas=5
+
+# Example: back to 2
+kubectl scale deployment/java-gke-demo --replicas=2</code></pre>
+    <p><strong>Declarative:</strong> change <code>spec.replicas</code> in <code>k8s/deployment.yaml</code>, commit, and let CI reapply — or run <code>kubectl apply -f k8s/deployment.yaml</code> after editing locally.</p>
+    <p>Horizontal Pod Autoscaling (HPA) is not in this repo; you can add a <code>HorizontalPodAutoscaler</code> resource later if you want automatic scaling by CPU or custom metrics.</p>
+
+    <h3>“Stop” the service (no traffic, minimal Pods)</h3>
+    <p>Scaling to <strong>zero</strong> replicas stops all Pods for this Deployment (nothing serves traffic; LoadBalancer may still exist and can incur small cost):</p>
+    <pre><code>kubectl scale deployment/java-gke-demo --replicas=0</code></pre>
+    <p>To “start” again:</p>
+    <pre><code>kubectl scale deployment/java-gke-demo --replicas=2</code></pre>
+
+    <h3>Delete the app from the cluster</h3>
+    <pre><code>kubectl delete -f k8s/service.yaml
+kubectl delete -f k8s/deployment.yaml</code></pre>
+    <p>Or delete by name: <code>kubectl delete deployment java-gke-demo</code>, <code>kubectl delete service java-gke-demo</code>.</p>
+
+    <h3>Stopping the whole GKE cluster</h3>
+    <p>
+      Pausing or deleting a cluster is done in the console or with <code>gcloud container clusters delete</code> / resize operations — that is separate from scaling this Deployment. See
+      <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/deleting-a-cluster" target="_blank" rel="noopener">Deleting a cluster</a>
+      in Google’s docs. Deleting the cluster stops all workloads and typically releases most GKE-related charges for that cluster.
+    </p>
+
+    <p style="margin-top:2rem;color:var(--muted);font-size:0.9rem;">Generated for repository <span class="mono">java-gke-demo</span>. Paths are relative to the repo root.</p>
+  </div>
+</body>
+</html>
